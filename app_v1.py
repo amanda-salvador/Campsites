@@ -4,6 +4,7 @@ import pandas as pd
 import folium
 import webbrowser
 import os
+import re
 from datetime import datetime, timedelta
 from playwright.sync_api import sync_playwright
 
@@ -21,7 +22,7 @@ load_dotenv()
 # ==========================================
 # ⚙️ YOUR TRIP SETTINGS
 # ==========================================
-START_DATE = "2026-09-29"  # Format: YYYY-MM-DD
+START_DATE = "2027-01-29"  # Format: YYYY-MM-DD
 NIGHTS = 7
 MIN_RV_LENGTH = 20
 
@@ -29,7 +30,7 @@ MIN_RV_LENGTH = 20
 # "FL"   = Florida only (federal sites in FL + FL state parks)
 # "GA"   = Georgia only (federal sites in GA + GA state parks)
 # "BOTH" = Florida and Georgia
-SCAN_REGION = "Both"
+SCAN_REGION = "FL"
 
 # --- FEDERAL SCAN SCOPE ---
 # True  = discover & check EVERY reservable recreation.gov campground in the SCAN_REGION state(s)
@@ -137,6 +138,7 @@ STATE_PARK_GPS = {
     "T.H. Stone Memorial St. Joseph Peninsula State Park": (29.7547, -85.3970),
     "Three Rivers State Park": (30.7323, -84.9540),
     "Topsail Hill Preserve State Park": (30.3703, -86.2758),
+    "Torreya State Park": (30.5240, -84.9286),  # park center; campground not in OSM geocoder
     "Anastasia State Park": (29.8761, -81.2743),
     "Faver-Dykes State Park": (29.6644, -81.2581),
     "Fort Clinch State Park": (30.6976, -81.4443),
@@ -157,6 +159,7 @@ STATE_PARK_GPS = {
     "Lake Kissimmee State Park": (27.9497, -81.3508),
     "Lake Louisa State Park": (28.4526, -81.7289),
     "Rainbow Springs State Park": (29.1026, -82.4385),
+    "Ross Prairie Trailhead and Campground": (29.0384, -82.2964),
     "Silver Springs State Park": (29.2155, -82.0543),
     "Tomoka State Park": (29.3444, -81.0833),
     "Wekiwa Springs State Park": (28.7118, -81.4616),
@@ -358,13 +361,34 @@ def fetch_florida_data(start_date, nights, rig_length):
             page.get_by_text("Select Arrival - End Date").click()
             time.sleep(1)
             page.get_by_role("button", name=f"Choose {arrival_str}").click()
-            page.get_by_role("button", name=f"Choose {departure_str}").click()
-            page.get_by_role("button", name="Select Site Type (optional)").click()
-            page.get_by_role("option", name="Camping", exact=True).click()
-            page.get_by_role("button", name="Select Camping Equipment (").click()
-            page.get_by_role("option", name="Trailer", exact=True).click()
-            page.get_by_role("button", name="Select Trailer Length (").click()
-            page.get_by_role("option", name=f"> {rig_length} feet").click()
+
+            # The calendar redraws after the arrival click; picking departure too soon gets
+            # silently dropped. Wait for it to show the arrival date, then confirm the range took.
+            page.get_by_text(re.compile(r"- End Date")).first.wait_for(timeout=10000)
+            time.sleep(0.5)
+            dates_confirmed = page.get_by_role("button", name=re.compile("is your end date")).first
+            for _ in range(3):
+                page.get_by_role("button", name=f"Choose {departure_str}").click()
+                try:
+                    dates_confirmed.wait_for(state="attached", timeout=5000)
+                    break
+                except Exception:
+                    pass
+            dates_confirmed.wait_for(state="attached", timeout=1000)
+
+            # The search form is a step-by-step wizard. Finished steps sit under a translucent
+            # overlay that swallows real mouse clicks, so these controls are clicked directly.
+            def fl_option(text):
+                return page.locator("ul.dropdown-menu.ae-show a[role=option]").filter(
+                    has_text=re.compile(rf"^\s*{re.escape(text)}\s*$"))
+
+            page.get_by_role("button", name="Specify Site Type").dispatch_event("click")
+            page.get_by_role("button", name="Select Site Type (optional)").dispatch_event("click")
+            fl_option("Camping").dispatch_event("click")
+            page.get_by_role("button", name="Select Camping Equipment (").dispatch_event("click")
+            fl_option("Trailer").dispatch_event("click")
+            page.get_by_role("button", name="Select Trailer Length (").dispatch_event("click")
+            fl_option(f"> {rig_length} feet").dispatch_event("click")
             page.get_by_role("button", name="Show Results").click()
 
             page.wait_for_selector("text=Available Sites", timeout=20000)
@@ -465,7 +489,7 @@ def generate_map(df, start_date, nights, rig_length):
         avg_lat = valid_coords['Lat'].mean() if not valid_coords.empty else 30.0
         avg_lon = valid_coords['Lon'].mean() if not valid_coords.empty else -83.0
 
-    m = folium.Map(location=[avg_lat, avg_lon], zoom_start=6, control_scale=True)
+    m = folium.Map(location=[avg_lat, avg_lon], zoom_start=6, control_scale=True, tiles="CartoDB positron")
 
     # --- INITIALIZE GEOLOCATOR HERE ---
     geolocator = Nominatim(user_agent="rv_radar_app")
