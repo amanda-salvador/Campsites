@@ -10,6 +10,7 @@
 
 # Generated maps and debug screenshots
 output/
+ultimate_radar.html
 
 # Python
 __pycache__/
