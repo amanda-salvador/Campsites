@@ -22,9 +22,12 @@ load_dotenv()
 # ==========================================
 # ⚙️ YOUR TRIP SETTINGS
 # ==========================================
-START_DATE = "2027-01-29"  # Format: YYYY-MM-DD
+START_DATE = "2027-01-22"  # Format: YYYY-MM-DD
 NIGHTS = 7
 MIN_RV_LENGTH = 20
+
+# True = only count sites with electric hookups. False = count non-electric sites too.
+ELECTRIC_ONLY = True
 
 # --- REGION TOGGLE ---
 # "FL"   = Florida only (federal sites in FL + FL state parks)
@@ -49,37 +52,37 @@ FEDERAL_STATES = _REGION_MAP.get(SCAN_REGION.upper(), ["FL", "GA"])
 # --- 1. FEDERAL WATCHLIST ---
 federal_watchlist = {
     # 🌴 FLORIDA
-    "Midway (Big Cypress)": {"id": "246892", "lat": 25.8454, "lon": -80.9811},
-    "Flamingo (Everglades)": {"id": "232463", "lat": 25.1338, "lon": -80.9372},
-    "Salt Springs (Ocala)": {"id": "233920", "lat": 29.3514, "lon": -81.7336},
-    "Ocean Pond (Osceola)": {"id": "10352022", "lat": 30.3130, "lon": -82.4286},
-    "Fort Pickens (Panhandle)": {"id": "234704", "lat": 30.3294, "lon": -87.2346},
-    "Ortona South (USACE)": {"id": "233570", "lat": 26.7865, "lon": -81.3090},
-    "W.P. Franklin North (USACE)": {"id": "233661", "lat": 26.7225, "lon": -81.6931},
-    "St. Lucie South (USACE)": {"id": "233631", "lat": 27.1098, "lon": -80.2842},
+    "Midway (Big Cypress)": {"state": "FL", "id": "246892", "lat": 25.8454, "lon": -80.9811},
+    "Flamingo (Everglades)": {"state": "FL", "id": "232463", "lat": 25.1338, "lon": -80.9372},
+    "Salt Springs (Ocala)": {"state": "FL", "id": "233920", "lat": 29.3514, "lon": -81.7336},
+    "Ocean Pond (Osceola)": {"state": "FL", "id": "10352022", "lat": 30.3130, "lon": -82.4286},
+    "Fort Pickens (Panhandle)": {"state": "FL", "id": "234704", "lat": 30.3294, "lon": -87.2346},
+    "Ortona South (USACE)": {"state": "FL", "id": "233570", "lat": 26.7865, "lon": -81.3090},
+    "W.P. Franklin North (USACE)": {"state": "FL", "id": "233661", "lat": 26.7225, "lon": -81.6931},
+    "St. Lucie South (USACE)": {"state": "FL", "id": "233638", "lat": 27.1098, "lon": -80.2842},
 
     # 🍑 GEORGIA
-    "McKinney (Lake Allatoona)": {"id": "232537", "lat": 34.1378, "lon": -84.7214},
-    "Bolding Mill (Lake Lanier)": {"id": "232551", "lat": 34.2882, "lon": -83.9298},
-    "Old Federal (Lake Lanier)": {"id": "232657", "lat": 34.2541, "lon": -83.9351},
-    "Eastbank (Lake Seminole)": {"id": "232580", "lat": 30.7100, "lon": -84.8600},
-    "Bluff Creek (Walter F. George)": {"id": "232529", "lat": 32.1852, "lon": -85.0744},
-    "R. Shaefer Heard (West Point)": {"id": "232683", "lat": 32.9366, "lon": -85.1851},
+    "McKinney (Lake Allatoona)": {"state": "GA", "id": "232537", "lat": 34.1378, "lon": -84.7214},
+    "Bolding Mill (Lake Lanier)": {"state": "GA", "id": "232551", "lat": 34.2882, "lon": -83.9298},
+    "Old Federal (Lake Lanier)": {"state": "GA", "id": "232657", "lat": 34.2541, "lon": -83.9351},
+    "Eastbank (Lake Seminole)": {"state": "GA", "id": "232580", "lat": 30.7100, "lon": -84.8600},
+    "Bluff Creek (Walter F. George)": {"state": "GA", "id": "232529", "lat": 32.1852, "lon": -85.0744},
+    "R. Shaefer Heard (West Point)": {"state": "GA", "id": "232683", "lat": 32.9366, "lon": -85.1851},
 
     # 🌙 SOUTH CAROLINA
-    "Twin Lakes (Hartwell)": {"id": "232727", "lat": 34.6042, "lon": -82.8465},
-    "Springfield (Hartwell)": {"id": "233481", "lat": 34.4025, "lon": -82.8361},
-    "Watsadler (Hartwell)": {"id": "233483", "lat": 34.3312, "lon": -82.8222},
-    "Petersburg (J. Strom Thurmond)": {"id": "232668", "lat": 33.6642, "lon": -82.1956},
-    "Buck Hall (Francis Marion)": {"id": "233918", "lat": 32.9961, "lon": -79.5606},
+    "Twin Lakes (Hartwell)": {"state": "SC", "id": "232727", "lat": 34.6042, "lon": -82.8465},
+    "Springfield (Hartwell)": {"state": "SC", "id": "233481", "lat": 34.4025, "lon": -82.8361},
+    "Watsadler (Hartwell)": {"state": "SC", "id": "233483", "lat": 34.3312, "lon": -82.8222},
+    "Petersburg (J. Strom Thurmond)": {"state": "SC", "id": "232668", "lat": 33.6642, "lon": -82.1956},
+    "Buck Hall (Francis Marion)": {"state": "SC", "id": "233918", "lat": 32.9961, "lon": -79.5606},
 
     # 🎸 TENNESSEE
-    "Bandy Creek (Big South Fork)": {"id": "232466", "lat": 36.4851, "lon": -84.6978},
-    "Defeated Creek (Cordell Hull)": {"id": "232572", "lat": 36.3150, "lon": -85.9328},
-    "Floating Mill (Center Hill)": {"id": "232589", "lat": 36.0967, "lon": -85.7656},
-    "Dale Hollow Dam (USACE)": {"id": "232609", "lat": 36.5369, "lon": -85.4497},
-    "Seven Points (Percy Priest)": {"id": "232596", "lat": 36.0988, "lon": -86.5413},
-    "Cove Lake (State/Federal)": {"id": "232474", "lat": 36.3015, "lon": -84.1834}
+    "Bandy Creek (Big South Fork)": {"state": "TN", "id": "232466", "lat": 36.4851, "lon": -84.6978},
+    "Defeated Creek (Cordell Hull)": {"state": "TN", "id": "232572", "lat": 36.3150, "lon": -85.9328},
+    "Floating Mill (Center Hill)": {"state": "TN", "id": "232589", "lat": 36.0967, "lon": -85.7656},
+    "Dale Hollow Dam (USACE)": {"state": "TN", "id": "232609", "lat": 36.5369, "lon": -85.4497},
+    "Seven Points (Percy Priest)": {"state": "TN", "id": "232596", "lat": 36.0988, "lon": -86.5413},
+    "Cove Lake (State/Federal)": {"state": "TN", "id": "232474", "lat": 36.3015, "lon": -84.1834}
 }
 
 # --- 2. STATE PARK DIRECTORIES ---
@@ -224,7 +227,7 @@ def get_federal_campgrounds_by_state(states, api_key):
     if not api_key or api_key == "YOUR_RIDB_API_KEY_HERE":
         print("⚠️ No RIDB_API_KEY set — get a free one at https://ridb.recreation.gov/profile")
         print("⚠️ Falling back to the manual federal_watchlist instead.")
-        return federal_watchlist
+        return {}
 
     campgrounds = {}
     headers = {"apikey": api_key, "User-Agent": "Mozilla/5.0"}
@@ -280,7 +283,35 @@ def get_federal_campgrounds_by_state(states, api_key):
     return campgrounds
 
 
+def add_watchlist_campgrounds(campgrounds, states):
+    """RIDB's state search misses some campgrounds (e.g. Fort Pickens), so add ours for these states."""
+    known_ids = {c["id"] for c in campgrounds.values()}
+    merged = dict(campgrounds)
+    for name, data in federal_watchlist.items():
+        if data["state"] in states and data["id"] not in known_ids:
+            merged[f"{name} ({data['state']})"] = data
+    return merged
+
+
 # --- 3. THE FEDERAL ENGINE ---
+NON_RV_WORDS = ["GROUP", "TENT", "WALK", "PRIMITIVE", "EQUESTRIAN", "CABIN", "YURT", "BOAT", "MOORING",
+                "SHELTER", "PICNIC"]
+
+
+def classify_federal_site(site_info, rig_length):
+    """Returns "electric", "non-electric", or None if the site is filtered out."""
+    # recreation.gov renamed site_type to campsite_type and stopped sending max_vehicle_length.
+    site_type = (site_info.get('campsite_type') or site_info.get('site_type') or '').upper()
+    site_length = site_info.get('max_vehicle_length') or 0  # 0 = length unknown
+    if not site_type or any(word in site_type for word in NON_RV_WORDS):
+        return None
+    if 0 < site_length < rig_length:
+        return None
+    if "NONELECTRIC" in site_type or "NON-ELECTRIC" in site_type:
+        return None if ELECTRIC_ONLY else "non-electric"
+    return "electric"
+
+
 def fetch_federal_data(campground_dict, start_date, nights, rig_length):
     print("\n" + "=" * 50)
     print(f"🇺🇸 SWEEPING FEDERAL NETWORK FOR {start_date}")
@@ -308,22 +339,27 @@ def fetch_federal_data(campground_dict, start_date, nights, rig_length):
                             all_sites_data[site_id] = site_info
                         else:
                             all_sites_data[site_id]['availabilities'].update(site_info['availabilities'])
-            except Exception:
-                pass
+                else:
+                    print(f"   ⚠️ Lookup failed for {name}: HTTP {res.status_code}")
+            except Exception as e:
+                print(f"   ⚠️ Lookup failed for {name}: {e}")
             time.sleep(0.5)
 
-        rv_spots_found = 0
-        bad_words = ["GROUP", "TENT", "WALK", "PRIMITIVE", "EQUESTRIAN", "NONELECTRIC", "NON-ELECTRIC", "CABIN", "YURT",
-                     "BOAT"]
+        counts = {"electric": 0, "non-electric": 0}
         for site_id, site_info in all_sites_data.items():
             if all(site_info['availabilities'].get(d) == "Available" for d in required_dates):
-                site_type = site_info.get('site_type', '').upper()
-                site_length = site_info.get('max_vehicle_length', 0)
-                if not any(bw in site_type for bw in bad_words) and (site_length >= rig_length or site_length == 0):
-                    rv_spots_found += 1
+                hookup = classify_federal_site(site_info, rig_length)
+                if hookup:
+                    counts[hookup] += 1
+
+        rv_spots_found = sum(counts.values())
+        if rv_spots_found:
+            print(f"   ✅ {counts['electric']} electric, {counts['non-electric']} non-electric")
 
         records.append({
             "Park Name": name, "Open RV Spots": rv_spots_found,
+            "Details": f"{counts['electric']} electric, {counts['non-electric']} non-electric. "
+                       "Check the length limit before booking.",
             "Lat": lat, "Lon": lon,
             "URL": f"https://www.recreation.gov/camping/campgrounds/{p_id}"
         })
@@ -393,6 +429,22 @@ def fetch_florida_data(start_date, nights, rig_length):
 
             page.wait_for_selector("text=Available Sites", timeout=20000)
             time.sleep(2)
+
+            if ELECTRIC_ONLY:
+                # Ticking both amperages returns sites with either one. The page also holds a hidden
+                # copy of each checkbox, hence the :visible.
+                page.get_by_text("Filters", exact=True).last.dispatch_event("click")
+                for amps in (30, 50):
+                    box = page.locator(f'input.additional-filter-checkbox[label="Electric Hookup {amps} Amp"]:visible')
+                    box.first.wait_for(timeout=10000)
+                    box.first.dispatch_event("click")
+                    time.sleep(1)
+                    if box.first.get_attribute("aria-checked") != "true":
+                        raise RuntimeError(f"Could not set the {amps} amp electric filter")
+                page.get_by_role("button", name="Show Results", exact=True).last.dispatch_event("click")
+                time.sleep(6)
+                page.wait_for_selector("text=Available Sites", timeout=20000)
+
             lines = [line.strip() for line in page.inner_text("body").split('\n') if line.strip()]
 
             for i, line in enumerate(lines):
@@ -489,7 +541,7 @@ def generate_map(df, start_date, nights, rig_length):
         avg_lat = valid_coords['Lat'].mean() if not valid_coords.empty else 30.0
         avg_lon = valid_coords['Lon'].mean() if not valid_coords.empty else -83.0
 
-    m = folium.Map(location=[avg_lat, avg_lon], zoom_start=6, control_scale=True, tiles="CartoDB positron")
+    m = folium.Map(location=[avg_lat, avg_lon], zoom_start=6, control_scale=True, tiles="Esri.WorldStreetMap")
 
     # --- INITIALIZE GEOLOCATOR HERE ---
     geolocator = Nominatim(user_agent="rv_radar_app")
@@ -541,6 +593,9 @@ def generate_map(df, start_date, nights, rig_length):
             color = "green"
 
         status_text = f"<b style='color:{color};'>{spots} RV Spots Open!</b>"
+        details = row.get('Details')
+        if isinstance(details, str):
+            status_text += f"<br><span style='font-size:12px;'>{details}</span>"
         tmobile_link = "https://www.t-mobile.com/coverage/coverage-map"
 
         # The popup now proudly displays the physical address ready for T-Mobile
@@ -578,9 +633,10 @@ def generate_map(df, start_date, nights, rig_length):
 # --- EXECUTION ---
 if __name__ == "__main__":
     if SCAN_ALL_FEDERAL:
-        active_federal_sites = get_federal_campgrounds_by_state(FEDERAL_STATES, RIDB_API_KEY)
+        discovered = get_federal_campgrounds_by_state(FEDERAL_STATES, RIDB_API_KEY)
     else:
-        active_federal_sites = federal_watchlist
+        discovered = {}
+    active_federal_sites = add_watchlist_campgrounds(discovered, FEDERAL_STATES)
 
     df_fed = fetch_federal_data(active_federal_sites, START_DATE, NIGHTS, MIN_RV_LENGTH)
 
