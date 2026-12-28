@@ -1,4 +1,5 @@
 import requests
+import urllib3.util.connection
 import time
 import pandas as pd
 import folium
@@ -15,6 +16,9 @@ from geopy.exc import GeocoderTimedOut
 # --------------------------------------
 
 from dotenv import load_dotenv
+
+# IPv6 connections to recreation.gov hang on some networks, which stalls the federal scan. Use IPv4.
+urllib3.util.connection.HAS_IPV6 = False
 
 # Reads RIDB_API_KEY out of the .env file sitting next to this script.
 load_dotenv()
@@ -53,7 +57,6 @@ FEDERAL_STATES = _REGION_MAP.get(SCAN_REGION.upper(), ["FL", "GA"])
 federal_watchlist = {
     # 🌴 FLORIDA
     "Midway (Big Cypress)": {"state": "FL", "id": "246892", "lat": 25.8454, "lon": -80.9811},
-    "Flamingo (Everglades)": {"state": "FL", "id": "232463", "lat": 25.1338, "lon": -80.9372},
     "Salt Springs (Ocala)": {"state": "FL", "id": "233920", "lat": 29.3514, "lon": -81.7336},
     "Ocean Pond (Osceola)": {"state": "FL", "id": "10352022", "lat": 30.3130, "lon": -82.4286},
     "Fort Pickens (Panhandle)": {"state": "FL", "id": "234704", "lat": 30.3294, "lon": -87.2346},
@@ -62,8 +65,7 @@ federal_watchlist = {
     "St. Lucie South (USACE)": {"state": "FL", "id": "233638", "lat": 27.1098, "lon": -80.2842},
 
     # 🍑 GEORGIA
-    "McKinney (Lake Allatoona)": {"state": "GA", "id": "232537", "lat": 34.1378, "lon": -84.7214},
-    "Bolding Mill (Lake Lanier)": {"state": "GA", "id": "232551", "lat": 34.2882, "lon": -83.9298},
+    "Bolding Mill (Lake Lanier)": {"state": "GA", "id": "232531", "lat": 34.2882, "lon": -83.9298},
     "Old Federal (Lake Lanier)": {"state": "GA", "id": "232657", "lat": 34.2541, "lon": -83.9351},
     "Eastbank (Lake Seminole)": {"state": "GA", "id": "232580", "lat": 30.7100, "lon": -84.8600},
     "Bluff Creek (Walter F. George)": {"state": "GA", "id": "232529", "lat": 32.1852, "lon": -85.0744},
@@ -86,42 +88,51 @@ federal_watchlist = {
 }
 
 # --- 2. STATE PARK DIRECTORIES ---
+# IDs come from the state's own directory. If one goes stale, the scan reports it by name:
+# https://gastateparks.reserveamerica.com/campgroundDirectoryList.do?contractCode=GA
 GA_PARKS_IDS = {
     # The Mountains & Canyons
     "Vogel": "530201",
     "Cloudland Canyon": "530148",
     "Fort Mountain": "530158",
-    "Tallulah Gorge": "530194",
+    "Tallulah Gorge": "530196",
     "Black Rock Mountain": "530146",
-    "James H. Floyd": "530170",
+    "James H. (Sloppy) Floyd": "530171",
     "Moccasin Creek": "530181",
 
     # The Lakes & Rivers
-    "Red Top Mountain": "530184",
-    "Elijah Clark": "530155",
+    "Red Top Mountain": "530364",
+    "Elijah Clark": "530151",
     "High Falls": "530168",
     "Mistletoe": "530180",
-    "Richard B. Russell": "530186",
-    "Tugaloo": "530195",
-    "Georgia Veterans": "530161",
+    "Richard B. Russell": "530188",
+    "Tugaloo": "530198",
     "Fort Yargo": "530159",
-    "Seminole": "530188",
-    "Florence Marina": "530157",
+    "Seminole": "530190",
+    "Florence Marina": "530154",
 
     # The Forests, Coast, & Historic Sites
-    "Skidaway Island": "530190",
+    "Skidaway Island": "530191",
     "F.D. Roosevelt": "530153",
-    "Stephen C. Foster": "530192",
+    "Okefenokee": "530194",  # formerly Stephen C. Foster
     "Hard Labor Creek": "530166",
     "Providence Canyon": "530185",
     "Crooked River": "530149",
     "Laura S. Walker": "530177",
-    "Indian Springs": "530165",
+    "Indian Springs": "530170",
     "Magnolia Springs": "530179",
-    "Watson Mill Bridge": "530199",
+    "Watson Mill Bridge": "530202",
     "A.H. Stephens": "530145",
-    "George L. Smith": "530162",
-    "Jack Hill": "530164"
+    "George L. Smith": "530161",
+    "Jack Hill": "530164",
+    "Reed Bingham": "530186",
+    "General Coffee": "530160",
+    "Kolomoki Mounds": "530175",
+    "Victoria Bryant": "530200",
+    "Hamburg": "530165",
+    "Chattahoochee Bend": "530483",
+    "Don Carter": "531350",
+    "Fort McAllister": "530156"
 }
 
 STATE_PARK_GPS = {
@@ -185,7 +196,7 @@ STATE_PARK_GPS = {
     "Fort Mountain State Park (GA)": (34.7634, -84.7153),
     "Tallulah Gorge State Park (GA)": (34.7409, -83.3941),
     "Black Rock Mountain State Park (GA)": (34.9044, -83.4125),
-    "James H. Floyd State Park (GA)": (34.4370, -85.3400),
+    "James H. (Sloppy) Floyd State Park (GA)": (34.4370, -85.3400),
     "Moccasin Creek State Park (GA)": (34.8458, -83.5872),
     "Red Top Mountain State Park (GA)": (34.1436, -84.7042),
     "Elijah Clark State Park (GA)": (33.8545, -82.4195),
@@ -193,13 +204,12 @@ STATE_PARK_GPS = {
     "Mistletoe State Park (GA)": (33.6437, -82.3840),
     "Richard B. Russell State Park (GA)": (34.1780, -82.7613),
     "Tugaloo State Park (GA)": (34.6293, -83.2974),
-    "Georgia Veterans State Park (GA)": (31.9563, -83.9161),
     "Fort Yargo State Park (GA)": (33.9835, -83.7347),
     "Seminole State Park (GA)": (30.8050, -84.8740),
     "Florence Marina State Park (GA)": (32.0908, -85.0433),
     "Skidaway Island State Park (GA)": (31.9547, -81.0526),
     "F.D. Roosevelt State Park (GA)": (32.8368, -84.8149),
-    "Stephen C. Foster State Park (GA)": (30.8267, -82.3619),
+    "Okefenokee State Park (GA)": (30.8267, -82.3619),
     "Hard Labor Creek State Park (GA)": (33.6547, -83.5968),
     "Providence Canyon State Park (GA)": (32.0644, -84.9216),
     "Crooked River State Park (GA)": (30.8413, -81.5500),
@@ -209,7 +219,15 @@ STATE_PARK_GPS = {
     "Watson Mill Bridge State Park (GA)": (34.0260, -83.0730),
     "A.H. Stephens State Park (GA)": (33.5633, -82.8966),
     "George L. Smith State Park (GA)": (32.5620, -82.1130),
-    "Jack Hill State Park (GA)": (32.0921, -82.1360)
+    "Jack Hill State Park (GA)": (32.0921, -82.1360),
+    "Reed Bingham State Park (GA)": (31.1753, -83.5410),
+    "General Coffee State Park (GA)": (31.5207, -82.7557),
+    "Kolomoki Mounds State Park (GA)": (31.4662, -84.9251),
+    "Victoria Bryant State Park (GA)": (34.3014, -83.1658),
+    "Hamburg State Park (GA)": (33.2058, -82.7796),
+    "Chattahoochee Bend State Park (GA)": (33.4349, -84.9896),
+    "Don Carter State Park (GA)": (34.3901, -83.7461),
+    "Fort McAllister State Park (GA)": (31.8853, -81.2024)
 }
 
 
@@ -331,7 +349,7 @@ def fetch_federal_data(campground_dict, start_date, nights, rig_length):
         for req_month in required_months:
             url = f"https://www.recreation.gov/api/camps/availability/campground/{p_id}/month"
             try:
-                res = requests.get(url, params={"start_date": req_month}, headers=headers)
+                res = requests.get(url, params={"start_date": req_month}, headers=headers, timeout=30)
                 if res.status_code == 200:
                     month_data = res.json().get('campsites', {})
                     for site_id, site_info in month_data.items():
@@ -469,61 +487,81 @@ def fetch_florida_data(start_date, nights, rig_length):
 
 
 # --- 5. THE GEORGIA STATE ENGINE ---
+def check_georgia_park(page, raw_name, url, arrival, nights, rig_length):
+    """Runs one park's RV search and returns the number of open sites. Raises if anything looks off."""
+    def simplify(text):
+        return re.sub(r"[^a-z0-9]", "", text.lower())
+
+    page.goto(url, wait_until="domcontentloaded", timeout=30000)
+    page.wait_for_selector("#lookingFor", timeout=15000)
+    if simplify(raw_name) not in simplify(page.title()):
+        raise RuntimeError(f"park ID opens a different page: {page.title()}")
+
+    page.select_option("#lookingFor", "2001")  # RV sites
+    page.fill("#camping_2001_3013", str(rig_length))
+    if ELECTRIC_ONLY:
+        page.check("#camping_2001_moreOptions")
+        page.select_option("#camping_2001_218", "3004")  # 30 amp or more
+
+    # The date must be typed key by key; the form keeps "Length of stay" locked otherwise.
+    # Focus rather than click: a calendar popup can open over the boxes and block the mouse.
+    date_parts = {"mm": arrival.strftime("%m"), "dd": arrival.strftime("%d"), "yyyy": arrival.strftime("%Y")}
+    for box, value in date_parts.items():
+        page.focus(f"#campingDate_{box}")
+        page.keyboard.type(value, delay=80)
+    page.keyboard.press("Tab")
+    page.fill("#lengthOfStay", str(nights))
+    entered = {box: page.input_value(f"#campingDate_{box}") for box in date_parts}
+    if entered != date_parts or page.input_value("#lengthOfStay") != str(nights):
+        raise RuntimeError(f"the form did not accept the dates: {entered}")
+    page.dispatch_event("#filter", "click")
+
+    summary = page.get_by_text(re.compile(r"\d+ site\(s\) available out of")).first
+    summary.wait_for(timeout=20000)
+    return int(re.search(r"(\d+) site\(s\) available", summary.inner_text()).group(1))
+
+
 def fetch_georgia_data(start_date, nights, rig_length):
     print("\n" + "=" * 50)
     print(f"🍑 SWEEPING GEORGIA STATE PARKS FOR {start_date}")
     print("=" * 50)
-    formatted_date = datetime.strptime(start_date, "%Y-%m-%d").strftime("%m/%d/%Y")
+    arrival = datetime.strptime(start_date, "%Y-%m-%d")
     records = []
+    failed = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, slow_mo=200)  # Runs silently
-        context = browser.new_context()
-        page = context.new_page()
+        browser = p.chromium.launch(headless=True)  # Runs silently
 
         for raw_name, park_id in GA_PARKS_IDS.items():
             full_name = f"{raw_name} State Park (GA)"
             print(f"🔍 Checking {raw_name}...")
-            try:
-                url = f"https://gastateparks.reserveamerica.com/campgroundDetails.do?contractCode=GA&parkId={park_id}"
-                page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            url = f"https://gastateparks.reserveamerica.com/campgroundDetails.do?contractCode=GA&parkId={park_id}"
+            available_spots = None
+            for attempt in (1, 2):  # The form is flaky, so give each park a second try
+                page = browser.new_page()  # A fresh page, so one crash can't take down the rest
+                page.set_default_timeout(15000)
+                try:
+                    available_spots = check_georgia_park(page, raw_name, url, arrival, nights, rig_length)
+                    break
+                except Exception as e:
+                    if attempt == 2:
+                        failed.append(raw_name)
+                        print(f"   ⚠️ Could not check {raw_name}: {str(e).splitlines()[0]}")
+                finally:
+                    page.close()
 
-                page.wait_for_selector("#unifSearchForm", state="attached", timeout=15000)
-                page.click("#unifSearchForm")
-                time.sleep(1)
-
-                page.get_by_label("Looking for").select_option("2001")
-                page.get_by_role("textbox", name="Length (ft)").fill(str(rig_length))
-                page.get_by_role("checkbox", name="more options...").check()
-                page.get_by_role("group", name="Specific Attributes Group").get_by_label(
-                    "Electric hookup").select_option("3004")
-
-                date_box = page.get_by_role("textbox", name="Arrival date")
-                date_box.click()
-                date_box.fill(formatted_date)
-                date_box.press("Tab")
-                page.locator("body").click()
-                page.keyboard.press("Escape")
-
-                time.sleep(1.5)
-                page.get_by_role("spinbutton", name="Length of stay:").fill(str(nights))
-                page.get_by_role("button", name="Search").click()
-
-                page.wait_for_load_state("networkidle", timeout=15000)
-                time.sleep(2)
-
-                available_spots = page.content().count("Avail")
-                if available_spots > 0:
-                    print(f"   ✅ GA Found spots at {raw_name}")
-                    lat, lon = STATE_PARK_GPS.get(full_name, (0.0, 0.0))
-                    records.append({
-                        "Park Name": full_name, "Open RV Spots": available_spots,
-                        "Lat": lat, "Lon": lon, "URL": url
-                    })
-            except Exception:
-                pass
+            if available_spots:
+                print(f"   ✅ GA Found {available_spots} spots at {raw_name}")
+                lat, lon = STATE_PARK_GPS.get(full_name, (0.0, 0.0))
+                records.append({
+                    "Park Name": full_name, "Open RV Spots": available_spots,
+                    "Lat": lat, "Lon": lon, "URL": url
+                })
             time.sleep(1)
         browser.close()
+
+    if failed:
+        print(f"⚠️ {len(failed)} Georgia parks could not be checked: {', '.join(failed)}")
     return pd.DataFrame(records)
 
 
