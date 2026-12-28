@@ -53,6 +53,7 @@ Edit the trip settings at the top of `app_v1.py`:
 START_DATE = "2026-09-29"   # YYYY-MM-DD
 NIGHTS = 7
 MIN_RV_LENGTH = 20          # feet
+ELECTRIC_ONLY = True        # False = include non-electric sites
 SCAN_REGION = "Both"        # "FL", "GA", or "Both"
 SCAN_ALL_FEDERAL = True     # False = watchlist only
 ```
@@ -72,4 +73,6 @@ sites, and each popup carries the park name, address, and a link into the bookin
   their markup, which is normal and expected.
 - Scanning all federal campgrounds in both states makes a lot of API calls and takes a
   while. Use the watchlist mode when iterating.
+- recreation.gov no longer reports vehicle length, so `MIN_RV_LENGTH` is not applied to
+  federal sites. Check the length limit before booking.
 - `output/` holds generated maps and debug screenshots. It is gitignored.
